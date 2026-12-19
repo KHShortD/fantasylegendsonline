@@ -1,12 +1,15 @@
 import {
   ArcRotateCamera,
   Engine,
+  MeshBuilder,
+  StandardMaterial,
+  Color3,
   Scene,
   Vector3,
 } from '@babylonjs/core';
 import { initializeTelegram } from './telegram';
 import { Controls } from './game/controls';
-import { createPlayer } from './game/player';
+import { animatePlayer, attackPlayer, createPlayer } from './game/player';
 import { createWorld } from './game/world';
 import './style.css';
 
@@ -45,8 +48,10 @@ if (!joystick || !stick) throw new Error('Mobile controls were not found.');
 const controls = new Controls(joystick, stick);
 
 let walkTime = 0;
+let elapsed = 0;
 engine.runRenderLoop(() => {
   const delta = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  elapsed += delta;
   const movement = controls.getMovement();
   const moving = Math.hypot(movement.x, movement.z) > 0.05;
 
@@ -57,14 +62,18 @@ engine.runRenderLoop(() => {
     const right = Vector3.Cross(forward, Vector3.Up()).normalize().scale(-1);
     const direction = right.scale(movement.x).add(forward.scale(movement.z)).normalize();
     player.position.addInPlace(direction.scale(4.2 * delta));
+    // Hero's modeled front faces local +Z; rotate its +Z axis toward travel direction.
     player.rotation.y = Math.atan2(direction.x, direction.z);
-    walkTime += delta;
+    walkTime += delta * 10;
+    player.position.y = Math.abs(Math.sin(walkTime)) * 0.045;
+  } else {
+    player.position.y += (0 - player.position.y) * Math.min(delta * 8, 1);
   }
-  player.animateWalk(walkTime, moving);
 
   player.position.x = Math.max(-42, Math.min(42, player.position.x));
   player.position.z = Math.max(-42, Math.min(42, player.position.z));
-  camera.target = Vector3.Lerp(camera.target, player.position.add(new Vector3(0, 1.35, 0)), Math.min(delta * 5, 1));
+  animatePlayer(player, moving, elapsed, delta);
+  camera.target = Vector3.Lerp(camera.target, player.position.add(new Vector3(0, 1.42, 0)), Math.min(delta * 5, 1));
   scene.render();
 });
 
@@ -81,13 +90,26 @@ function showToast(message: string): void {
 }
 
 document.querySelector('#interact-button')?.addEventListener('click', () => showToast('There is no interaction nearby yet.'));
-document.querySelector('#attack-button')?.addEventListener('click', () => showToast('Combat will arrive in Phase 3.'));
+const attackButton = document.querySelector<HTMLButtonElement>('#attack-button');
+attackButton?.addEventListener('click', () => {
+  if (!attackPlayer(player)) return;
+  showToast('Sword attack!');
+  // Short-lived stylized slash cue in front of the hero.
+  const slash = MeshBuilder.CreateTorus('hero-slash-effect', { diameter: 2.0, thickness: 0.055, tessellation: 32 }, scene);
+  slash.position.copyFrom(player.position.add(new Vector3(0, 1.35, 0.72)));
+  slash.rotation.x = Math.PI / 2;
+  const slashMat = new StandardMaterial('hero-slash-material', scene);
+  slashMat.emissiveColor = new Color3(0.55, 0.82, 1);
+  slashMat.alpha = 0.82;
+  slash.material = slashMat;
+  window.setTimeout(() => { slash.dispose(); slashMat.dispose(); }, 260);
+});
+
 document.querySelector('#menu-button')?.addEventListener('click', () => document.querySelector('#menu-panel')?.classList.remove('hidden'));
 document.querySelector('#close-menu')?.addEventListener('click', () => document.querySelector('#menu-panel')?.classList.add('hidden'));
 
-const menuPanel = document.querySelector<HTMLElement>('#menu-panel');
-menuPanel?.addEventListener('click', (event) => {
-  if (event.target === menuPanel) menuPanel.classList.add('hidden');
+document.querySelector('#menu-panel')?.addEventListener('click', (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.classList.add('hidden');
 });
 
 if (!telegram.isTelegram) showToast('Browser preview mode · Open inside Telegram to connect your account.');
