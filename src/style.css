@@ -26,3 +26,8 @@
 .select-note{display:block;margin-top:18px;color:#a99abb;font-size:9px}
 .change-character{width:100%;margin-top:12px;padding:9px;border:1px solid #e9c86d;border-radius:9px;background:#38205e;color:#ffe5a0;font-weight:800;cursor:pointer}
 @media(max-width:420px){.hero-options{gap:9px}.hero-option{padding:9px 6px}.hero-option small{font-size:9px}}
+
+/* Reliable pointer/touch interaction for the character selection overlay. */
+.character-select{pointer-events:auto;z-index:100}
+.select-card{position:relative;z-index:1}
+.hero-option{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

@@ -35,14 +35,32 @@ const controls = new Controls(joystick, stick);
 const selectScreen = document.querySelector<HTMLElement>('#character-select');
 const menuCharacter = document.querySelector<HTMLElement>('#menu-character');
 const menuPanel = document.querySelector<HTMLElement>('#menu-panel');
-let selectedHero: HeroGender = (localStorage.getItem('flo-selected-hero') === 'female' ? 'female' : 'male');
+// Storage can be unavailable in some embedded WebViews; character selection must still work.
+function readSavedHero(): HeroGender | null {
+  try {
+    const value = window.localStorage.getItem('flo-selected-hero');
+    return value === 'male' || value === 'female' ? value : null;
+  } catch (error) {
+    console.warn('Character preference storage is unavailable.', error);
+    return null;
+  }
+}
+function saveHero(gender: HeroGender): void {
+  try {
+    window.localStorage.setItem('flo-selected-hero', gender);
+  } catch (error) {
+    console.warn('Could not save character preference.', error);
+  }
+}
+const savedHero = readSavedHero();
+let selectedHero: HeroGender = savedHero ?? 'male';
 let player = createPlayer(scene, selectedHero);
 let walkTime = 0;
 let elapsed = 0;
 
 function applyHero(gender: HeroGender): void {
   selectedHero = gender;
-  localStorage.setItem('flo-selected-hero', gender);
+  saveHero(gender);
   player.dispose();
   player = createPlayer(scene, gender);
   camera.target.copyFrom(player.position.add(new Vector3(0, 1.35, 0)));
@@ -51,10 +69,15 @@ function applyHero(gender: HeroGender): void {
   if (menuPanel) menuPanel.classList.add('hidden');
   showToast(gender === 'male' ? 'Male Hero dipilih!' : 'Female Hero dipilih!');
 }
-document.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach((button) => {
-  button.addEventListener('click', () => applyHero(button.dataset.hero === 'female' ? 'female' : 'male'));
+// Delegate from the selection overlay so clicks on nested labels/icons also select the hero.
+selectScreen?.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-hero]');
+  if (!target || !selectScreen.contains(target)) return;
+  event.preventDefault();
+  const choice: HeroGender = target.dataset.hero === 'female' ? 'female' : 'male';
+  applyHero(choice);
 });
-if (localStorage.getItem('flo-selected-hero') === 'male' || localStorage.getItem('flo-selected-hero') === 'female') {
+if (savedHero) {
   if (selectScreen) selectScreen.classList.add('hidden');
 }
 if (menuCharacter) menuCharacter.textContent = selectedHero === 'male' ? 'Male Hero' : 'Female Hero';
