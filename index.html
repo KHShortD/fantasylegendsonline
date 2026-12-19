@@ -11,6 +11,28 @@
   <body>
     <div id="app">
       <canvas id="game-canvas" aria-label="Fantasy Legends Online 3D game"></canvas>
+      <section id="character-select" class="character-select">
+        <div class="select-card">
+          <div class="select-kicker">FANTASY LEGENDS ONLINE</div>
+          <h1>Pilih Pahlawanmu</h1>
+          <p>Pilih karakter untuk memulai petualangan di Greenhaven.</p>
+          <div class="hero-options">
+            <button class="hero-option" data-hero="male" type="button">
+              <span class="hero-art male-art">⚔</span>
+              <strong>Male Hero</strong>
+              <small>Ksatria · Pedang · Pertahanan</small>
+              <span class="choose-label">PILIH KARAKTER</span>
+            </button>
+            <button class="hero-option" data-hero="female" type="button">
+              <span class="hero-art female-art">✧</span>
+              <strong>Female Hero</strong>
+              <small>Penyihir · Sihir · Kelincahan</small>
+              <span class="choose-label">PILIH KARAKTER</span>
+            </button>
+          </div>
+          <small class="select-note">Pilihan disimpan di perangkat ini dan dapat diganti nanti.</small>
+        </div>
+      </section>
       <header class="topbar">
         <div class="brand"><span class="brand-mark">✦</span><div><strong>FANTASY LEGENDS</strong><small>ONLINE</small></div></div>
         <div class="top-actions"><span id="connection-pill" class="pill">OFFLINE DEMO</span><button id="menu-button" class="icon-button" aria-label="Open menu">☰</button></div>
@@ -25,7 +47,7 @@
         <div class="action-stack"><button class="action-button" id="interact-button">✦<small>ACT</small></button><button class="action-button attack" id="attack-button">⚔<small>ATTACK</small></button></div>
       </div>
       <div class="toast" id="toast" role="status"></div>
-      <div class="menu-panel hidden" id="menu-panel"><button class="close-menu" id="close-menu">×</button><h2>Adventure Menu</h2><p>Phase 1 prototype</p><div class="menu-row"><span>Character</span><b>Adventurer</b></div><div class="menu-row"><span>Location</span><b>Greenhaven</b></div><div class="menu-row"><span>Online status</span><b>Demo mode</b></div></div>
+      <div class="menu-panel hidden" id="menu-panel"><button class="close-menu" id="close-menu">×</button><h2>Adventure Menu</h2><p>Phase 1 prototype</p><div class="menu-row"><span>Character</span><b id="menu-character">Male Hero</b></div><button id="change-character" class="change-character" type="button">Ganti Karakter</button><div class="menu-row"><span>Location</span><b>Greenhaven</b></div><div class="menu-row"><span>Online status</span><b>Demo mode</b></div></div>
       <footer class="footer"><span>FLO · PROTOTYPE 0.1.0</span><span>Explore your legend</span></footer>
     </div>
     <script type="module" src="/src/main.ts"></script>
