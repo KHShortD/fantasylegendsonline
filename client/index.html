@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#101a2a" />
+  <title>Fantasy Legends Online</title>
+</head>
+<body>
+  <div id="game">
+    <canvas id="renderCanvas"></canvas>
+    <header class="topbar">
+      <div class="brand"><span class="crest">✦</span><div><b>FANTASY LEGENDS</b><small>ONLINE · GREENHAVEN</small></div></div>
+      <div class="status"><span id="statusDot"></span><span id="statusText">Menghubungkan...</span><b id="population">0 pemain</b></div>
+    </header>
+    <section class="hero-panel">
+      <b id="heroName">Petualang</b><small>Level 1 · Pengembara</small>
+      <div class="xp"><i></i></div><small id="positionLabel">Greenhaven</small>
+    </section>
+    <section class="chat-panel">
+      <div class="chat-title">OBROLAN DUNIA</div>
+      <div id="chatLog" aria-live="polite"><p class="system">Selamat datang di Greenhaven.</p></div>
+      <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Kirim pesan..." autocomplete="off"/><button>KIRIM</button></form>
+    </section>
+    <div class="controls">
+      <div class="dpad">
+        <button data-dir="up" aria-label="Maju">▲</button>
+        <div><button data-dir="left" aria-label="Kiri">◀</button><button data-dir="down" aria-label="Mundur">▼</button><button data-dir="right" aria-label="Kanan">▶</button></div>
+      </div>
+      <div class="hint">WASD / tombol arah untuk bergerak</div>
+    </div>
+    <div id="joinOverlay" class="overlay">
+      <div class="join-card">
+        <div class="crest big">✦</div>
+        <small>FANTASY LEGENDS ONLINE</small>
+        <h1>Masuki Greenhaven</h1>
+        <p>Masuk ke dunia bersama petualang lain.</p>
+        <input id="nameInput" maxlength="18" value="Petualang" aria-label="Nama karakter"/>
+        <div class="gender-row">
+          <button type="button" class="gender selected" data-gender="male">Male Hero</button>
+          <button type="button" class="gender" data-gender="female">Female Hero</button>
+        </div>
+        <button id="playButton" class="primary">MASUK KE DUNIA</button>
+        <small class="note">Prototype online · progres belum disimpan permanen</small>
+      </div>
+    </div>
+    <div id="toast"></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
