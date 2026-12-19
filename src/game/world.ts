@@ -4,9 +4,19 @@ import {
 } from '@babylonjs/core';
 
 const c=(r:number,g:number,b:number)=>new Color3(r,g,b);
-function material(scene:Scene,name:string,color:Color3,metallic=0,roughness=.8):StandardMaterial{
-  const m=new StandardMaterial(name,scene);m.diffuseColor=color;m.ambientColor=color.scale(.38);
-  m.specularColor=new Color3(.22,.22,.22);m.specularPower=32;m.metallic=metallic;m.roughness=roughness;return m;
+function material(
+  scene: Scene,
+  name: string,
+  color: Color3,
+  metallic = 0,
+  roughness = 0.8
+): StandardMaterial {
+  const m = new StandardMaterial(name, scene);
+  m.diffuseColor = color;
+  m.ambientColor = color.scale(0.38);
+  m.specularColor = new Color3(0.22, 0.22, 0.22);
+  m.specularPower = 32;
+  return m;
 }
 function box(scene:Scene,name:string,w:number,h:number,d:number,x:number,y:number,z:number,m:StandardMaterial):Mesh{
   const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;return o;
