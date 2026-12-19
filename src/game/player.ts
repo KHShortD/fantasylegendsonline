@@ -31,7 +31,8 @@ export interface PlayerRig {
   weapon: TransformNode; cape: Mesh;
   attackTime: number;
 }
-export function createPlayer(scene: Scene): TransformNode {
+export type HeroGender = 'male' | 'female';
+export function createPlayer(scene: Scene, gender: HeroGender = 'male'): TransformNode {
   const root = new TransformNode('hero-root', scene);
   const rig: PlayerRig = {
     root,
@@ -43,17 +44,18 @@ export function createPlayer(scene: Scene): TransformNode {
     cape: null as unknown as Mesh,
     attackTime: 0,
   };
-  const navy = mat(scene,'armor-midnight',new Color3(.075,.13,.24),.28,.38);
-  const blue = mat(scene,'armor-sapphire',new Color3(.10,.30,.56),.32,.32);
+  const female = gender === 'female';
+  const navy = mat(scene,'armor-midnight',female ? new Color3(.78,.84,.91) : new Color3(.075,.13,.24),.28,.38);
+  const blue = mat(scene,'armor-sapphire',female ? new Color3(.20,.42,.68) : new Color3(.10,.30,.56),.32,.32);
   const gold = mat(scene,'armor-gold',new Color3(.92,.58,.12),.72,.26);
   const goldLight = mat(scene,'gold-highlight',new Color3(1,.78,.30),.65,.22);
   const leather = mat(scene,'warm-leather',new Color3(.25,.105,.055),.05,.8);
   const skin = mat(scene,'hero-skin',new Color3(.78,.48,.31),0,.8);
-  const hair = mat(scene,'chestnut-hair',new Color3(.105,.045,.025),0,.8);
+  const hair = mat(scene,'hero-hair',female ? new Color3(.72,.72,.82) : new Color3(.105,.045,.025),0,.8);
   const ivory = mat(scene,'ivory-cloth',new Color3(.88,.81,.65),0,.8);
   const steel = mat(scene,'sword-steel',new Color3(.55,.72,.82),.85,.2);
   const dark = mat(scene,'eye-dark',new Color3(.025,.018,.015),0,.3);
-  const capeMat = mat(scene,'royal-crimson',new Color3(.48,.035,.075),.08,.65);
+  const capeMat = mat(scene,'royal-cape',female ? new Color3(.10,.24,.46) : new Color3(.035,.10,.25),.08,.65);
 
   // Boots and articulated legs. Character's forward direction is local +Z.
   for (const [side,x,pivot] of [['L',-.19,rig.leftLeg],['R',.19,rig.rightLeg]] as const) {
@@ -117,7 +119,7 @@ export function createPlayer(scene: Scene): TransformNode {
   box(scene,rig.weapon,'sword-fuller',{width:.035,height:.66,depth:.012},new Vector3(0,.57,.034),goldLight);
 
   root.position.set(0,0,3);
-  root.metadata={rig};
+  root.metadata={rig, gender};
   return root;
 }
 export function animatePlayer(root: TransformNode, moving: boolean, time: number, delta: number): void {
