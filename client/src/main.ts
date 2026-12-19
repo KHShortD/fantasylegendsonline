@@ -1,5 +1,6 @@
 import { Engine, Scene, ArcRotateCamera, Vector3, HemisphericLight, DirectionalLight, MeshBuilder, StandardMaterial, Color3, TransformNode, ShadowGenerator } from "@babylonjs/core";
-import { Client, Room } from "colyseus.js";
+import { Client } from "colyseus.js";
+import type { Room } from "colyseus.js";
 import "./style.css";
 
 type PlayerData = { id:string; name:string; gender:string; x:number; z:number; rotation:number };
