@@ -281,7 +281,7 @@ function makePlayer(gender: string) {
   const belt = MeshBuilder.CreateBox("leather-belt", { width: 0.78, height: 0.16, depth: 0.42 }, scene);
   belt.parent = root; belt.position.y = 0.8; belt.material = woodMat;
   root.position.set(0, heightAt(0, 0), 0);
-  root.getChildMeshes().forEach((mesh: Mesh) => shadows.addShadowCaster(mesh));
+  root.getChildMeshes().forEach(mesh => { shadows.addShadowCaster(mesh); });
   return root;
 }
 
