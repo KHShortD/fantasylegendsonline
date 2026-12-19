@@ -1,0 +1,9 @@
+{
+  "name": "flo-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "dev": "tsx watch src/index.ts", "start": "tsx src/index.ts" },
+  "dependencies": { "colyseus": "^0.16.5", "@colyseus/ws-transport": "^0.16.5" },
+  "devDependencies": { "tsx": "^4.19.2", "typescript": "~5.7.2" }
+}
