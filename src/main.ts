@@ -58,11 +58,9 @@ engine.runRenderLoop(() => {
     const direction = right.scale(movement.x).add(forward.scale(movement.z)).normalize();
     player.position.addInPlace(direction.scale(4.2 * delta));
     player.rotation.y = Math.atan2(direction.x, direction.z);
-    walkTime += delta * 10;
-    player.position.y = Math.abs(Math.sin(walkTime)) * 0.07;
-  } else {
-    player.position.y += (0 - player.position.y) * Math.min(delta * 8, 1);
+    walkTime += delta;
   }
+  player.animateWalk(walkTime, moving);
 
   player.position.x = Math.max(-42, Math.min(42, player.position.x));
   player.position.z = Math.max(-42, Math.min(42, player.position.z));
@@ -84,16 +82,12 @@ function showToast(message: string): void {
 
 document.querySelector('#interact-button')?.addEventListener('click', () => showToast('There is no interaction nearby yet.'));
 document.querySelector('#attack-button')?.addEventListener('click', () => showToast('Combat will arrive in Phase 3.'));
-
 document.querySelector('#menu-button')?.addEventListener('click', () => document.querySelector('#menu-panel')?.classList.remove('hidden'));
 document.querySelector('#close-menu')?.addEventListener('click', () => document.querySelector('#menu-panel')?.classList.add('hidden'));
 
 const menuPanel = document.querySelector<HTMLElement>('#menu-panel');
-
 menuPanel?.addEventListener('click', (event) => {
-  if (event.target === menuPanel) {
-    menuPanel.classList.add('hidden');
-  }
+  if (event.target === menuPanel) menuPanel.classList.add('hidden');
 });
 
 if (!telegram.isTelegram) showToast('Browser preview mode · Open inside Telegram to connect your account.');
