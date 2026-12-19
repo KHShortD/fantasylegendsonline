@@ -109,7 +109,11 @@ document.querySelector('#menu-button')?.addEventListener('click', () => document
 document.querySelector('#close-menu')?.addEventListener('click', () => document.querySelector('#menu-panel')?.classList.add('hidden'));
 
 document.querySelector('#menu-panel')?.addEventListener('click', (event) => {
-  if (event.target === event.currentTarget) event.currentTarget.classList.add('hidden');
+  const panel = event.currentTarget as HTMLElement | null;
+
+  if (event.target === panel) {
+    panel?.classList.add('hidden');
+  }
 });
 
 if (!telegram.isTelegram) showToast('Browser preview mode · Open inside Telegram to connect your account.');
