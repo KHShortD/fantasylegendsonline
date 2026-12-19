@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#25104d" />
+    <meta name="description" content="Fantasy Legends Online — a fantasy adventure in Telegram." />
+    <title>Fantasy Legends Online</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Fantasy Legends Online 3D game"></canvas>
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">✦</span><div><strong>FANTASY LEGENDS</strong><small>ONLINE</small></div></div>
+        <div class="top-actions"><span id="connection-pill" class="pill">OFFLINE DEMO</span><button id="menu-button" class="icon-button" aria-label="Open menu">☰</button></div>
+      </header>
+      <section class="player-card">
+        <div class="avatar">⚔</div><div class="player-meta"><strong id="player-name">Adventurer</strong><span>Level 1 · Novice</span><div class="xp-track"><i></i></div></div>
+      </section>
+      <div class="world-label"><span class="world-dot"></span><div><b>GREENHAVEN</b><small>Fantasy Kingdom · Beginner Village</small></div></div>
+      <div class="hint" id="hint">Explore the village · WASD to move</div>
+      <div class="mobile-controls" id="mobile-controls">
+        <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+        <div class="action-stack"><button class="action-button" id="interact-button">✦<small>ACT</small></button><button class="action-button attack" id="attack-button">⚔<small>ATTACK</small></button></div>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="menu-panel hidden" id="menu-panel"><button class="close-menu" id="close-menu">×</button><h2>Adventure Menu</h2><p>Phase 1 prototype</p><div class="menu-row"><span>Character</span><b>Adventurer</b></div><div class="menu-row"><span>Location</span><b>Greenhaven</b></div><div class="menu-row"><span>Online status</span><b>Demo mode</b></div></div>
+      <footer class="footer"><span>FLO · PROTOTYPE 0.1.0</span><span>Explore your legend</span></footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
