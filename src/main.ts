@@ -3,7 +3,8 @@ import {
 } from '@babylonjs/core';
 import { initializeTelegram } from './telegram';
 import { Controls } from './game/controls';
-import { animatePlayer, attackPlayer, createPlayer, HeroGender } from './game/player';
+import { animatePlayer, attackPlayer, createPlayer } from './game/player';
+import type { HeroGender } from './game/player';
 import { createWorld } from './game/world';
 import './style.css';
 
