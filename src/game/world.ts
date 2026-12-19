@@ -1,163 +1,127 @@
 import {
-  Color3,
-  Color4,
-  HemisphericLight,
-  DirectionalLight,
-  Mesh,
-  MeshBuilder,
-  Scene,
-  ShadowGenerator,
-  StandardMaterial,
-  Vector3,
+  Color3, Color4, DirectionalLight, HemisphericLight, Mesh, MeshBuilder,
+  Scene, ShadowGenerator, StandardMaterial, Vector3,
 } from '@babylonjs/core';
 
-function material(scene: Scene, name: string, color: Color3, rough = 0.85): StandardMaterial {
-  const m = new StandardMaterial(name, scene);
-  m.diffuseColor = color;
-  m.specularColor = new Color3(0.12, 0.12, 0.12);
-  m.roughness = rough;
-  return m;
+const c=(r:number,g:number,b:number)=>new Color3(r,g,b);
+function material(scene:Scene,name:string,color:Color3,metallic=0,roughness=.8):StandardMaterial{
+  const m=new StandardMaterial(name,scene);m.diffuseColor=color;m.ambientColor=color.scale(.38);
+  m.specularColor=new Color3(.22,.22,.22);m.specularPower=32;m.metallic=metallic;m.roughness=roughness;return m;
 }
+function box(scene:Scene,name:string,w:number,h:number,d:number,x:number,y:number,z:number,m:StandardMaterial):Mesh{
+  const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;return o;
+}
+function tree(scene:Scene,x:number,z:number,s:number,wood:StandardMaterial,leafA:StandardMaterial,leafB:StandardMaterial,leafC:StandardMaterial):void{
+  const trunk=MeshBuilder.CreateCylinder('tree-trunk',{height:2.5*s,diameterTop:.34*s,diameterBottom:.58*s,tessellation:10},scene);
+  trunk.position.set(x,1.25*s,z);trunk.material=wood;
+  for(let i=0;i<4;i++){
+    const branch=MeshBuilder.CreateCylinder('tree-branch',{height:1.05*s,diameterTop:.12*s,diameterBottom:.22*s,tessellation:7},scene);
+    branch.position.set(x+(i%2?1:-1)*.42*s,2.0*s,z+(i<2?-.15:.22)*s);branch.rotation.z=(i%2?-.75:.75);branch.material=wood;
+  }
+  const crown=MeshBuilder.CreateSphere('tree-crown',{diameter:2.65*s,segments:14},scene);
+  crown.position.set(x,3.15*s,z);crown.scaling.y=1.05;crown.material=leafA;
+  for(let i=0;i<5;i++){
+    const l=MeshBuilder.CreateSphere('leaf-cluster',{diameter:(1.2+((i*7)%4)*.12)*s,segments:12},scene);
+    const a=i*Math.PI*2/5;l.position.set(x+Math.cos(a)*.85*s,3.0*s+(i%2)*.55*s,z+Math.sin(a)*.72*s);
+    l.material=i%3===0?leafB:i%3===1?leafC:leafA;
+  }
+}
+function house(scene:Scene,x:number,z:number,s:number,wall:StandardMaterial,roof:StandardMaterial,wood:StandardMaterial,stone:StandardMaterial,glass:StandardMaterial):void{
+  const w=5.4*s,d=4.6*s,h=3.15*s;
+  box(scene,'cottage-plaster-walls',w,h,d,x,h/2,z,wall);
+  // Stone foundation and timber frame.
+  box(scene,'cottage-foundation',w+.18*s,.38*s,d+.18*s,x,.19*s,z,stone);
+  for(const xx of [-w/2+.18*s,w/2-.18*s]) box(scene,'corner-timber',.18*s,h,.18*s,x+xx,h/2,z-d/2-.03*s,wood);
+  box(scene,'front-beam',w,.18*s,.18*s,x,h-.18*s,z-d/2-.04*s,wood);
+  // Two pitched roof planes with ridge beam.
+  const roofL=box(scene,'roof-plane-left',w*.72,.22*s,d+1.0*s,x-w*.20*s,h+.78*s,z,roof);roofL.rotation.z=-.52;
+  const roofR=box(scene,'roof-plane-right',w*.72,.22*s,d+1.0*s,x+w*.20*s,h+.78*s,z,roof);roofR.rotation.z=.52;
+  box(scene,'roof-ridge',.22*s,.22*s,d+1.15*s,x,h+1.23*s,z,wood);
+  for(const side of [-1,1]) box(scene,'eave-trim',.14*s,.20*s,d+1.0*s,x+side*w*.48*s,h+.35*s,z,wood);
+  // Door, transom and windows on the front (toward -Z).
+  box(scene,'front-door',1.05*s,2.0*s,.16*s,x,.99*s,z-d/2-.11*s,wood);
+  box(scene,'door-inset',.70*s,1.58*s,.035*s,x,.99*s,z-d/2-.205*s,roof);
+  const knob=MeshBuilder.CreateSphere('door-knob',{diameter:.10*s,segments:8},scene);knob.position.set(x+.32*s,1.0*s,z-d/2-.25*s);knob.material=material(scene,'brass-knob',c(.95,.67,.2),.7,.25);
+  for(const dx of [-1.65,1.65]){
+    box(scene,'window-frame',.95*s,1.12*s,.15*s,x+dx*s,1.95*s,z-d/2-.10*s,wood);
+    box(scene,'window-glass',.69*s,.84*s,.04*s,x+dx*s,1.95*s,z-d/2-.19*s,glass);
+    box(scene,'window-mullion-v',.07*s,.9*s,.06*s,x+dx*s,1.95*s,z-d/2-.23*s,wood);
+    box(scene,'window-mullion-h',.82*s,.07*s,.06*s,x+dx*s,1.95*s,z-d/2-.23*s,wood);
+  }
+  // Chimney.
+  box(scene,'chimney',.58*s,1.65*s,.62*s,x+1.55*s,h+1.55*s,z+.7*s,stone);
+  // Porch awning and posts.
+  box(scene,'porch-awning',2.1*s,.16*s,1.05*s,x,.0+h+.05*s,z-d/2-.48*s,roof);
+  for(const dx of [-.9,.9]) box(scene,'porch-post',.13*s,1.55*s,.13*s,x+dx*s,.78*s,z-d/2-.85*s,wood);
+}
+export function createWorld(scene:Scene):void{
+  scene.clearColor=new Color4(.56,.70,.82,1);scene.ambientColor=c(.28,.30,.32);
+  scene.fogMode=Scene.FOGMODE_EXP2;scene.fogDensity=.0038;scene.fogColor=c(.56,.68,.73);
+  const hemi=new HemisphericLight('sky-fill',new Vector3(0,1,0),scene);hemi.intensity=.82;hemi.diffuse=c(.80,.88,1);hemi.groundColor=c(.30,.27,.24);
+  const sun=new DirectionalLight('late-afternoon-sun',new Vector3(-.48,-1,.32),scene);sun.position=new Vector3(-25,38,-18);sun.intensity=2.15;sun.diffuse=c(1,.79,.58);
+  const shadow=new ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;shadow.setDarkness(.28);
 
-export function createWorld(scene: Scene): void {
-  scene.clearColor = new Color4(0.58, 0.73, 0.86, 1);
-  scene.ambientColor = new Color3(0.38, 0.38, 0.38);
-  scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.0045;
-  scene.fogColor = new Color3(0.58, 0.70, 0.75);
-
-  const sky = MeshBuilder.CreateSphere('sky-dome', { diameter: 260, segments: 24 }, scene);
-  const skyMat = new StandardMaterial('sky-material', scene);
-  skyMat.backFaceCulling = false;
-  skyMat.disableLighting = true;
-  skyMat.emissiveColor = new Color3(0.58, 0.72, 0.86);
-  sky.material = skyMat;
-  sky.isPickable = false;
-
-  const grass = material(scene, 'lush-grass', new Color3(0.28, 0.48, 0.30));
-  const pathMat = material(scene, 'warm-cobblestone', new Color3(0.58, 0.48, 0.36));
-  const stone = material(scene, 'stone', new Color3(0.43, 0.47, 0.48));
-  const wood = material(scene, 'dark-oak', new Color3(0.25, 0.12, 0.075));
-  const plaster = material(scene, 'warm-plaster', new Color3(0.82, 0.68, 0.48));
-  const roof = material(scene, 'terracotta-roof', new Color3(0.48, 0.16, 0.12));
-  const leaf1 = material(scene, 'tree-leaf-light', new Color3(0.19, 0.43, 0.25));
-  const leaf2 = material(scene, 'tree-leaf-dark', new Color3(0.11, 0.31, 0.19));
-  const gold = material(scene, 'village-gold', new Color3(0.91, 0.66, 0.25));
-  const windowMat = material(scene, 'window-glass', new Color3(0.26, 0.48, 0.58), 0.35);
-
-  const ground = MeshBuilder.CreateGround('village-ground', { width: 110, height: 110, subdivisions: 16 }, scene);
-  ground.material = grass;
-
-  // Winding-looking broad village road with smaller cobble accents
-  const path = MeshBuilder.CreateGround('stone-path', { width: 10, height: 76 }, scene);
-  path.position.y = 0.035;
-  path.material = pathMat;
-
-  const hemi = new HemisphericLight('soft-sky-light', new Vector3(0.1, 1, 0.2), scene);
-  hemi.intensity = 0.88;
-  hemi.groundColor = new Color3(0.34, 0.29, 0.24);
-  const sun = new DirectionalLight('warm-sun', new Vector3(-0.45, -1, 0.35), scene);
-  sun.position = new Vector3(-25, 38, -20);
-  sun.intensity = 1.05;
-
-  const shadows = new ShadowGenerator(1024, sun);
-  shadows.useBlurExponentialShadowMap = true;
-  shadows.blurKernel = 16;
-
-  const add = (mesh: Mesh, mat: StandardMaterial, x: number, y: number, z: number) => {
-    mesh.material = mat;
-    mesh.position.set(x, y, z);
-    mesh.receiveShadows = true;
-    shadows.addShadowCaster(mesh);
-    return mesh;
-  };
-
-  const house = (x: number, z: number, scale = 1, variant = 0) => {
-    const w = 5.2 * scale, d = 4.6 * scale, h = 3.2 * scale;
-    add(MeshBuilder.CreateBox(`cottage-${x}-${z}`, { width: w, height: h, depth: d }, scene),
-      variant ? material(scene, `plaster-${variant}`, new Color3(0.78, 0.59, 0.40)) : plaster,
-      x, h / 2, z);
-
-    const roofMesh = MeshBuilder.CreateCylinder(`cottage-roof-${x}-${z}`, {
-      diameterTop: 0, diameterBottom: 7.1 * scale, height: 2.5 * scale, tessellation: 4
-    }, scene);
-    roofMesh.rotation.y = Math.PI / 4;
-    add(roofMesh, roof, x, h + 1.15 * scale, z);
-
-    add(MeshBuilder.CreateBox(`cottage-door-${x}-${z}`, { width: 0.92 * scale, height: 1.85 * scale, depth: 0.16 }, scene),
-      wood, x, 0.92 * scale, z - d / 2 - 0.055);
-    add(MeshBuilder.CreateBox(`cottage-door-frame-${x}-${z}`, { width: 1.12 * scale, height: 2.02 * scale, depth: 0.12 }, scene),
-      gold, x, 1.01 * scale, z - d / 2 - 0.12);
-
-    for (const s of [-1, 1]) {
-      add(MeshBuilder.CreateBox(`cottage-window-${x}-${z}-${s}`, { width: 0.72 * scale, height: 0.82 * scale, depth: 0.12 }, scene),
-        windowMat, x + s * 1.45 * scale, 1.85 * scale, z - d / 2 - 0.07);
-      add(MeshBuilder.CreateBox(`cottage-window-sill-${x}-${z}-${s}`, { width: 0.95 * scale, height: 0.12 * scale, depth: 0.22 }, scene),
-        wood, x + s * 1.45 * scale, 1.38 * scale, z - d / 2 - 0.11);
-    }
-    // Exposed timber beams add a more handcrafted village look.
-    for (const s of [-1, 1]) {
-      add(MeshBuilder.CreateBox(`cottage-beam-${x}-${z}-${s}`, { width: 0.14 * scale, height: h, depth: 0.14 * scale }, scene),
-        wood, x + s * (w / 2 - 0.12), h / 2, z - d / 2 - 0.09);
-    }
-  };
-
-  house(-11, 10, 1.05);
-  house(12, 13, 1.12, 1);
-  house(-15, -10, 0.92, 1);
-  house(15, -9, 1.18);
-  house(-25, 2, 0.82, 1);
-  house(25, 1, 0.88);
-
-  // Trees with layered crowns and visible roots
-  for (let i = 0; i < 30; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const z = -34 + (i * 8.1) % 68;
-    const x = side * (15 + (i % 4) * 4.2);
-    const trunk = add(MeshBuilder.CreateCylinder(`tree-trunk-${i}`, {
-      height: 2.7, diameterTop: 0.45, diameterBottom: 0.75, tessellation: 8
-    }, scene), wood, x, 1.35, z);
-    trunk.rotation.z = ((i % 3) - 1) * 0.06;
-    for (let j = 0; j < 3; j++) {
-      const crown = add(MeshBuilder.CreateSphere(`tree-crown-${i}-${j}`, {
-        diameter: 3.2 - j * 0.18, segments: 10
-      }, scene), j === 1 ? leaf2 : leaf1,
-      x + (j - 1) * 0.52, 3.1 + (j % 2) * 0.52, z + (j - 1) * 0.28);
-      crown.scaling.y = 1.08;
+  const grass=material(scene,'meadow-grass',c(.20,.39,.25));
+  const grassLight=material(scene,'sunlit-grass',c(.28,.48,.28));
+  const pathMat=material(scene,'cobblestone-warm',c(.48,.43,.35));
+  const stone=material(scene,'foundation-stone',c(.38,.38,.35));
+  const wood=material(scene,'aged-oak',c(.20,.085,.045));
+  const wall1=material(scene,'warm-lime-plaster',c(.77,.61,.42));
+  const wall2=material(scene,'cream-plaster',c(.83,.73,.56));
+  const roof=material(scene,'terracotta-roof',c(.35,.075,.045));
+  const leafA=material(scene,'deep-leaf',c(.075,.24,.12));
+  const leafB=material(scene,'sunlit-leaf',c(.16,.36,.16));
+  const leafC=material(scene,'forest-leaf',c(.055,.18,.105));
+  const glass=material(scene,'blue-window-glass',c(.15,.37,.48),.25,.22);
+  const ground=MeshBuilder.CreateGround('meadow-terrain',{width:120,height:120,subdivisions:32},scene);ground.material=grass;
+  // Gentle raised meadow patches create more visual depth.
+  for(let i=0;i<34;i++){
+    const patch=MeshBuilder.CreateDisc('meadow-mound',{radius:1.6+Math.random()*2.8,tessellation:12},scene);
+    patch.rotation.x=Math.PI/2;patch.position.set((Math.random()-.5)*80,.015,(Math.random()-.5)*80);patch.scaling.y=.55;patch.material=i%3?grass:grassLight;
+  }
+  const road=MeshBuilder.CreateGround('village-cobblestone-road',{width:10,height:76,subdivisions:2},scene);
+  road.position.y=.045;road.material=pathMat;
+  // Individually placed irregular cobbles along the main road.
+  const cobble=material(scene,'cobble-edge',c(.56,.51,.43));
+  for(let i=0;i<150;i++){
+    const x=(Math.random()-.5)*9.2,z=-35+Math.random()*70;
+    const stoneTile=MeshBuilder.CreateBox('road-cobble',{width:.48+Math.random()*.45,height:.07,depth:.40+Math.random()*.36},scene);
+    stoneTile.position.set(x,.09,z);stoneTile.rotation.y=Math.random()*Math.PI;stoneTile.material=i%4?pathMat:cobble;
+  }
+  house(scene,-12,9,1.08,wall1,roof,wood,stone,glass);
+  house(scene,12,13,1.12,wall2,roof,wood,stone,glass);
+  house(scene,-15,-11,.88,wall2,roof,wood,stone,glass);
+  house(scene,15,-10,.96,wall1,roof,wood,stone,glass);
+  house(scene,-25,2,.78,wall1,roof,wood,stone,glass);
+  // Forest border with variation in scale and spacing.
+  for(let i=0;i<46;i++){
+    const side=i%2===0?-1:1;const x=side*(17+Math.random()*22);const z=-34+Math.random()*68;
+    tree(scene,x,z,.78+Math.random()*.65,wood,leafA,leafB,leafC);
+  }
+  // Lantern posts with warm glowing glass.
+  const lanternMat=material(scene,'lantern-glow',c(1,.62,.20),0,.25);lanternMat.emissiveColor=c(.95,.40,.08);
+  for(const z of [-24,-12,0,12,24]){
+    for(const side of [-1,1]){
+      const x=side*7.2;
+      const post=MeshBuilder.CreateCylinder('lantern-post',{height:3.1,diameter:.13,tessellation:8},scene);post.position.set(x,1.55,z);post.material=wood;
+      box(scene,'lantern-bracket',.68,.10,.10,x+side*.28,2.95,z,wood);
+      const lamp=MeshBuilder.CreateBox('lantern-body',{width:.42,height:.48,depth:.42},scene);lamp.position.set(x+side*.55,2.70,z);lamp.material=lanternMat;
+      const cap=MeshBuilder.CreateCylinder('lantern-cap',{height:.20,diameter:.58,tessellation:4},scene);cap.position.set(x+side*.55,3.04,z);cap.material=wood;
     }
   }
-
-  // Lantern posts, flower patches and stepping stones
-  for (let i = 0; i < 8; i++) {
-    const z = -25 + i * 7;
-    for (const side of [-1, 1]) {
-      const x = side * 6.3;
-      add(MeshBuilder.CreateCylinder(`lantern-post-${i}-${side}`, { height: 2.25, diameter: 0.13 }, scene),
-        wood, x, 1.12, z);
-      add(MeshBuilder.CreateBox(`lantern-frame-${i}-${side}`, { width: 0.48, height: 0.55, depth: 0.48 }, scene),
-        gold, x, 2.42, z);
-      const glow = new StandardMaterial(`lantern-glow-${i}-${side}`, scene);
-      glow.emissiveColor = new Color3(1, 0.63, 0.20);
-      add(MeshBuilder.CreateSphere(`lantern-light-${i}-${side}`, { diameter: 0.26, segments: 8 }, scene),
-        glow, x, 2.42, z);
-    }
+  // Flowers and small rocks around the path, kept low-poly for mobile.
+  const flowerMats=[material(scene,'flower-gold',c(.95,.68,.18)),material(scene,'flower-lilac',c(.62,.42,.78)),material(scene,'flower-cream',c(.92,.85,.62))];
+  const rockMat=material(scene,'mossy-rock',c(.34,.37,.34));
+  for(let i=0;i<160;i++){
+    const x=(Math.random()<.5?-1:1)*(6+Math.random()*22),z=-34+Math.random()*68;
+    if(Math.abs(x)<6.5)continue;
+    const f=MeshBuilder.CreateSphere('meadow-flower',{diameter:.16+Math.random()*.10,segments:6},scene);
+    f.position.set(x,.12,z);f.material=flowerMats[i%3];
+    if(i%4===0){const r=MeshBuilder.CreatePolyhedron('meadow-rock',{type:1,size:.22+Math.random()*.32},scene);r.position.set(x+.4,.14,z+.3);r.scaling.y=.5;r.material=rockMat;}
   }
-
-  for (let i = 0; i < 48; i++) {
-    const x = (Math.random() - 0.5) * 38;
-    const z = (Math.random() - 0.5) * 65;
-    if (Math.abs(x) < 5.8) continue;
-    const rock = MeshBuilder.CreatePolyhedron(`village-stone-${i}`, { type: 1, size: 0.18 + Math.random() * 0.25 }, scene);
-    add(rock, stone, x, 0.12, z);
-    rock.scaling.y = 0.45;
-  }
-
-  for (let i = 0; i < 36; i++) {
-    const x = (Math.random() - 0.5) * 34;
-    const z = (Math.random() - 0.5) * 60;
-    if (Math.abs(x) < 5.5) continue;
-    const flower = add(MeshBuilder.CreateSphere(`flower-${i}`, { diameter: 0.13, segments: 6 }, scene),
-      i % 3 === 0 ? gold : leaf1, x, 0.09, z);
-    flower.scaling.y = 0.65;
-  }
+  // Soft sun glow and atmospheric sky.
+  const sky=MeshBuilder.CreateSphere('sky-dome',{diameter:260,segments:24},scene);const skyMat=new StandardMaterial('sky-gradient',scene);
+  skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=c(.50,.66,.80);sky.material=skyMat;sky.isPickable=false;
+  scene.meshes.forEach(m=>{if(m.name!=='sky-dome'&&m.name!=='meadow-terrain'&&m.name!=='village-cobblestone-road')shadow.addShadowCaster(m);});
+  ground.receiveShadows=true;road.receiveShadows=true;
 }

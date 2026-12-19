@@ -1,122 +1,151 @@
 import {
-  Color3,
-  Mesh,
-  MeshBuilder,
-  Scene,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
+  Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3,
 } from '@babylonjs/core';
 
-function mat(scene: Scene, name: string, color: Color3, specular = 0.18): StandardMaterial {
+function mat(scene: Scene, name: string, color: Color3, metallic = 0, roughness = 0.7): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = color;
-  m.specularColor = new Color3(specular, specular, specular);
+  m.specularColor = new Color3(0.32, 0.32, 0.32);
+  m.specularPower = 48;
+  m.ambientColor = color.scale(0.35);
+  // StandardMaterial keeps this model compatible with mobile WebGL.
   return m;
 }
-
-export interface StylizedPlayer extends TransformNode {
-  animateWalk(time: number, moving: boolean): void;
+function part(scene: Scene, parent: TransformNode, name: string, mesh: Mesh, pos: Vector3, material: StandardMaterial): Mesh {
+  mesh.name = name; mesh.position.copyFrom(pos); mesh.material = material; mesh.parent = parent; mesh.isPickable = false;
+  return mesh;
+}
+function sphere(scene: Scene, parent: TransformNode, name: string, diameter: number, pos: Vector3, material: StandardMaterial, scale?: Vector3): Mesh {
+  const m = MeshBuilder.CreateSphere(name, { diameter, segments: 16 }, scene);
+  if (scale) m.scaling.copyFrom(scale);
+  return part(scene, parent, name, m, pos, material);
+}
+function box(scene: Scene, parent: TransformNode, name: string, size: {width:number;height:number;depth:number}, pos: Vector3, material: StandardMaterial): Mesh {
+  return part(scene, parent, name, MeshBuilder.CreateBox(name, size, scene), pos, material);
 }
 
-export function createPlayer(scene: Scene): StylizedPlayer {
-  const root = new TransformNode('player-root', scene) as StylizedPlayer;
-
-  const skin = mat(scene, 'hero-skin', new Color3(0.88, 0.61, 0.42));
-  const hair = mat(scene, 'hero-hair', new Color3(0.20, 0.095, 0.055));
-  const tunic = mat(scene, 'hero-tunic', new Color3(0.16, 0.29, 0.53));
-  const trim = mat(scene, 'hero-gold-trim', new Color3(0.92, 0.63, 0.18), 0.35);
-  const leather = mat(scene, 'hero-leather', new Color3(0.24, 0.105, 0.055));
-  const trousers = mat(scene, 'hero-trousers', new Color3(0.12, 0.16, 0.25));
-  const bootMat = mat(scene, 'hero-boots', new Color3(0.105, 0.065, 0.045));
-  const capeMat = mat(scene, 'hero-cape', new Color3(0.55, 0.12, 0.19));
-  const steel = mat(scene, 'hero-steel', new Color3(0.55, 0.68, 0.76), 0.65);
-  const eyeMat = mat(scene, 'hero-eyes', new Color3(0.055, 0.035, 0.025));
-
-  const make = (mesh: Mesh, parent: TransformNode, position: Vector3, material: StandardMaterial, scaling?: Vector3) => {
-    mesh.parent = parent;
-    mesh.position = position;
-    mesh.material = material;
-    if (scaling) mesh.scaling = scaling;
-    return mesh;
+export interface PlayerRig {
+  root: TransformNode;
+  leftArm: TransformNode; rightArm: TransformNode;
+  leftLeg: TransformNode; rightLeg: TransformNode;
+  weapon: TransformNode; cape: Mesh;
+  attackTime: number;
+}
+export function createPlayer(scene: Scene): TransformNode {
+  const root = new TransformNode('hero-root', scene);
+  const rig: PlayerRig = {
+    root,
+    leftArm: new TransformNode('hero-left-arm-pivot', scene),
+    rightArm: new TransformNode('hero-right-arm-pivot', scene),
+    leftLeg: new TransformNode('hero-left-leg-pivot', scene),
+    rightLeg: new TransformNode('hero-right-leg-pivot', scene),
+    weapon: new TransformNode('hero-sword', scene),
+    cape: null as unknown as Mesh,
+    attackTime: 0,
   };
+  const navy = mat(scene,'armor-midnight',new Color3(.075,.13,.24),.28,.38);
+  const blue = mat(scene,'armor-sapphire',new Color3(.10,.30,.56),.32,.32);
+  const gold = mat(scene,'armor-gold',new Color3(.92,.58,.12),.72,.26);
+  const goldLight = mat(scene,'gold-highlight',new Color3(1,.78,.30),.65,.22);
+  const leather = mat(scene,'warm-leather',new Color3(.25,.105,.055),.05,.8);
+  const skin = mat(scene,'hero-skin',new Color3(.78,.48,.31),0,.8);
+  const hair = mat(scene,'chestnut-hair',new Color3(.105,.045,.025),0,.8);
+  const ivory = mat(scene,'ivory-cloth',new Color3(.88,.81,.65),0,.8);
+  const steel = mat(scene,'sword-steel',new Color3(.55,.72,.82),.85,.2);
+  const dark = mat(scene,'eye-dark',new Color3(.025,.018,.015),0,.3);
+  const capeMat = mat(scene,'royal-crimson',new Color3(.48,.035,.075),.08,.65);
 
-  // Body and layered adventurer outfit
-  make(MeshBuilder.CreateCapsule('hero-body', { height: 1.12, radius: 0.36, tessellation: 12 }, scene),
-    root, new Vector3(0, 1.12, 0), tunic);
-  make(MeshBuilder.CreateBox('hero-tunic-hem', { width: 0.78, height: 0.22, depth: 0.48 }, scene),
-    root, new Vector3(0, 0.72, 0), trim);
-  make(MeshBuilder.CreateBox('hero-belt', { width: 0.76, height: 0.13, depth: 0.49 }, scene),
-    root, new Vector3(0, 0.99, 0), leather);
-  make(MeshBuilder.CreateBox('hero-belt-buckle', { width: 0.16, height: 0.16, depth: 0.06 }, scene),
-    root, new Vector3(0, 0.99, -0.255), trim);
-
-  // Head, hair, face and ears
-  make(MeshBuilder.CreateSphere('hero-head', { diameter: 0.69, segments: 16 }, scene),
-    root, new Vector3(0, 1.96, -0.015), skin);
-  make(MeshBuilder.CreateSphere('hero-hair-cap', { diameter: 0.72, segments: 14 }, scene),
-    root, new Vector3(0, 2.19, 0.015), hair, new Vector3(1, 0.63, 1));
-  make(MeshBuilder.CreateSphere('hero-fringe', { diameter: 0.38, segments: 12 }, scene),
-    root, new Vector3(0, 2.18, -0.28), hair, new Vector3(1.1, 0.58, 0.55));
-  for (const s of [-1, 1]) {
-    make(MeshBuilder.CreateSphere(`hero-ear-${s}`, { diameter: 0.17, segments: 10 }, scene),
-      root, new Vector3(s * 0.34, 1.95, -0.01), skin);
-    make(MeshBuilder.CreateSphere(`hero-eye-${s}`, { diameter: 0.075, segments: 10 }, scene),
-      root, new Vector3(s * 0.135, 1.99, -0.316), eyeMat);
+  // Boots and articulated legs. Character's forward direction is local +Z.
+  for (const [side,x,pivot] of [['L',-.19,rig.leftLeg],['R',.19,rig.rightLeg]] as const) {
+    pivot.parent=root; pivot.position.set(x,.78,0);
+    box(scene,pivot,`${side}-thigh`,{width:.29,height:.48,depth:.32},new Vector3(0,-.12,0),navy);
+    box(scene,pivot,`${side}-greave`,{width:.32,height:.34,depth:.35},new Vector3(0,-.48,.015),blue);
+    box(scene,pivot,`${side}-boot`,{width:.36,height:.20,depth:.48},new Vector3(0,-.70,.075),leather);
+    box(scene,pivot,`${side}-boot-cap`,{width:.34,height:.09,depth:.25},new Vector3(0,-.65,.19),gold);
+    box(scene,pivot,`${side}-knee-plate`,{width:.30,height:.16,depth:.09},new Vector3(0,-.30,.18),gold);
   }
 
-  // Shoulder armor, arms and gloves
-  const armPivots: TransformNode[] = [];
-  for (const s of [-1, 1]) {
-    const pivot = new TransformNode(`hero-arm-pivot-${s}`, scene);
-    pivot.parent = root;
-    pivot.position.set(s * 0.43, 1.52, 0);
-    armPivots.push(pivot);
-    make(MeshBuilder.CreateCapsule(`hero-upper-arm-${s}`, { height: 0.55, radius: 0.14, tessellation: 10 }, scene),
-      pivot, new Vector3(0, -0.25, 0), tunic);
-    make(MeshBuilder.CreateSphere(`hero-glove-${s}`, { diameter: 0.25, segments: 10 }, scene),
-      pivot, new Vector3(0, -0.55, -0.015), leather);
-    make(MeshBuilder.CreateSphere(`hero-pauldron-${s}`, { diameter: 0.38, segments: 12 }, scene),
-      root, new Vector3(s * 0.46, 1.61, 0), trim, new Vector3(1, 0.72, 1));
+  // Torso, layered tunic, chestplate and fine trim.
+  sphere(scene,root,'waist-base',.72,new Vector3(0,1.02,0),navy,new Vector3(1,.65,.82));
+  box(scene,root,'hero-torso',{width:.86,height:.94,depth:.48},new Vector3(0,1.55,0),blue);
+  box(scene,root,'chest-front-plate',{width:.62,height:.52,depth:.12},new Vector3(0,1.67,.275),navy);
+  box(scene,root,'chest-gold-inlay',{width:.42,height:.055,depth:.035},new Vector3(0,1.83,.345),goldLight);
+  sphere(scene,root,'royal-emblem',.19,new Vector3(0,1.58,.35),gold);
+  box(scene,root,'belt-leather',{width:.91,height:.13,depth:.54},new Vector3(0,1.12,0),leather);
+  box(scene,root,'belt-buckle',{width:.20,height:.19,depth:.07},new Vector3(0,1.12,.30),goldLight);
+  box(scene,root,'waist-skirt-front',{width:.76,height:.28,depth:.12},new Vector3(0,.91,.25),navy);
+  for (let i=-1;i<=1;i++) box(scene,root,`tunic-hem-${i}`,{width:.035,height:.22,depth:.035},new Vector3(i*.25,.89,.32),gold);
+
+  // Neck and expressive face.
+  const neck=MeshBuilder.CreateCylinder('hero-neck',{height:.22,diameter:.28,tessellation:16},scene);
+  part(scene,root,'hero-neck',neck,new Vector3(0,2.02,0),skin);
+  sphere(scene,root,'hero-head',.72,new Vector3(0,2.39,.015),skin,new Vector3(.92,1.05,.88));
+  sphere(scene,root,'hair-cap',.76,new Vector3(0,2.64,-.035),hair,new Vector3(1,.60,.92));
+  sphere(scene,root,'hair-fringe',.50,new Vector3(0,2.65,.28),hair,new Vector3(1,.42,.48));
+  for (const x of [-.16,.16]) {
+    sphere(scene,root,`eye-${x}`,.075,new Vector3(x,2.40,.335),dark,new Vector3(.8,1,0.5));
+    sphere(scene,root,`eye-glint-${x}`,.022,new Vector3(x-.012,2.42,.358),ivory);
+  }
+  for (const x of [-.39,.39]) sphere(scene,root,`ear-${x}`,.17,new Vector3(x,2.39,0),skin,new Vector3(.65,1,.65));
+
+  // Shoulder pauldrons, arm pivots, forearm guards and gloves.
+  for (const [side,x,pivot] of [['L',-.53,rig.leftArm],['R',.53,rig.rightArm]] as const) {
+    pivot.parent=root; pivot.position.set(x,1.83,0);
+    sphere(scene,pivot,`${side}-pauldron`,.48,new Vector3(0,0,0),gold,new Vector3(1,.78,1));
+    sphere(scene,pivot,`${side}-pauldron-cap`,.25,new Vector3(0,.09,.10),goldLight);
+    box(scene,pivot,`${side}-upper-arm`,{width:.27,height:.48,depth:.30},new Vector3(0,-.34,0),blue);
+    box(scene,pivot,`${side}-forearm-bracer`,{width:.34,height:.32,depth:.34},new Vector3(0,-.68,.02),gold);
+    sphere(scene,pivot,`${side}-glove`,.29,new Vector3(0,-.91,.04),leather,new Vector3(1,.8,1));
+    box(scene,pivot,`${side}-bracer-line`,{width:.35,height:.045,depth:.36},new Vector3(0,-.58,.02),goldLight);
   }
 
-  // Cape, split legs and boots
-  make(MeshBuilder.CreateBox('hero-cape', { width: 0.72, height: 0.95, depth: 0.10 }, scene),
-    root, new Vector3(0, 1.22, 0.31), capeMat);
-  const legPivots: TransformNode[] = [];
-  for (const s of [-1, 1]) {
-    const pivot = new TransformNode(`hero-leg-pivot-${s}`, scene);
-    pivot.parent = root;
-    pivot.position.set(s * 0.19, 0.62, 0);
-    legPivots.push(pivot);
-    make(MeshBuilder.CreateCapsule(`hero-leg-${s}`, { height: 0.58, radius: 0.15, tessellation: 10 }, scene),
-      pivot, new Vector3(0, -0.25, 0), trousers);
-    make(MeshBuilder.CreateBox(`hero-boot-${s}`, { width: 0.29, height: 0.22, depth: 0.43 }, scene),
-      pivot, new Vector3(0, -0.52, -0.075), bootMat);
-    make(MeshBuilder.CreateBox(`hero-boot-cuff-${s}`, { width: 0.30, height: 0.10, depth: 0.30 }, scene),
-      pivot, new Vector3(0, -0.35, 0), trim);
-  }
+  // Cape behind the hero, with shoulder clasps.
+  rig.cape=box(scene,root,'royal-cape',{width:.92,height:1.22,depth:.10},new Vector3(0,1.35,-.34),capeMat);
+  rig.cape.scaling.x=.92;
+  for (const x of [-.39,.39]) sphere(scene,root,`cape-clasp-${x}`,.16,new Vector3(x,1.89,-.26),goldLight);
 
-  // Decorative sword on the character's back
-  const sword = new TransformNode('hero-back-sword', scene);
-  sword.parent = root;
-  sword.position.set(0.34, 1.35, 0.34);
-  sword.rotation.z = -0.35;
-  make(MeshBuilder.CreateBox('hero-sword-grip', { width: 0.10, height: 0.42, depth: 0.10 }, scene),
-    sword, new Vector3(0, 0, 0), leather);
-  make(MeshBuilder.CreateBox('hero-sword-guard', { width: 0.34, height: 0.08, depth: 0.12 }, scene),
-    sword, new Vector3(0, 0.23, 0), trim);
-  make(MeshBuilder.CreateBox('hero-sword-blade', { width: 0.16, height: 0.82, depth: 0.07 }, scene),
-    sword, new Vector3(0, 0.67, 0), steel);
+  // Sword: hilt, guard, grip and tapered blade, attached to right hand.
+  rig.weapon.parent=rig.rightArm;
+  rig.weapon.position.set(.05,-.90,.22);
+  rig.weapon.rotation.x=-.22;
+  box(scene,rig.weapon,'sword-grip',{width:.11,height:.38,depth:.11},new Vector3(0,-.12,0),leather);
+  box(scene,rig.weapon,'sword-guard',{width:.46,height:.09,depth:.12},new Vector3(0,.10,0),gold);
+  const blade=MeshBuilder.CreateBox('sword-blade',{width:.16,height:.86,depth:.055},scene);
+  part(scene,rig.weapon,'sword-blade',blade,new Vector3(0,.57,0),steel);
+  const tip=MeshBuilder.CreateCylinder('sword-tip',{height:.24,diameterTop:0,diameterBottom:.16,tessellation:4},scene);
+  tip.rotation.x=Math.PI/2; part(scene,rig.weapon,'sword-tip',tip,new Vector3(0,1.10,0),steel);
+  box(scene,rig.weapon,'sword-fuller',{width:.035,height:.66,depth:.012},new Vector3(0,.57,.034),goldLight);
 
-  root.position = new Vector3(0, 0, 3);
-  root.animateWalk = (time: number, moving: boolean) => {
-    const swing = moving ? Math.sin(time * 9) * 0.48 : 0;
-    legPivots[0].rotation.x = swing;
-    legPivots[1].rotation.x = -swing;
-    armPivots[0].rotation.x = -swing * 0.65;
-    armPivots[1].rotation.x = swing * 0.65;
-    root.position.y = moving ? Math.abs(Math.sin(time * 9)) * 0.035 : 0;
-  };
+  root.position.set(0,0,3);
+  root.metadata={rig};
   return root;
+}
+export function animatePlayer(root: TransformNode, moving: boolean, time: number, delta: number): void {
+  const rig=root.metadata?.rig as PlayerRig|undefined;
+  if (!rig) return;
+  if (rig.attackTime>0) rig.attackTime=Math.max(0,rig.attackTime-delta);
+  const swing=rig.attackTime>0 ? Math.sin((1-rig.attackTime/.48)*Math.PI) : 0;
+  if (moving && rig.attackTime<=0) {
+    const gait=Math.sin(time*9)*.62;
+    rig.leftLeg.rotation.x=gait; rig.rightLeg.rotation.x=-gait;
+    rig.leftArm.rotation.x=-gait*.55; rig.rightArm.rotation.x=gait*.55;
+    root.position.y=Math.abs(Math.sin(time*9))*.045;
+  } else if (rig.attackTime<=0) {
+    rig.leftLeg.rotation.x*=.78; rig.rightLeg.rotation.x*=.78;
+    rig.leftArm.rotation.x*=.78; rig.rightArm.rotation.x*=.78;
+    root.position.y*=.8;
+  }
+  if (rig.attackTime>0) {
+    rig.rightArm.rotation.x=-1.7*swing-.25;
+    rig.rightArm.rotation.z=-.45*swing;
+    rig.leftArm.rotation.x=-.25*swing;
+  } else {
+    rig.rightArm.rotation.z*=.8; rig.leftArm.rotation.z*=.8;
+  }
+}
+export function attackPlayer(root: TransformNode): boolean {
+  const rig=root.metadata?.rig as PlayerRig|undefined;
+  if (!rig || rig.attackTime>0) return false;
+  rig.attackTime=.48;
+  return true;
 }
